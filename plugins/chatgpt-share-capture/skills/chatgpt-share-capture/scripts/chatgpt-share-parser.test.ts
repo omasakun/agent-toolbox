@@ -24,3 +24,10 @@ test("represents known attachments and escapes HTML", () => {
   assert.match(renderHtml(conversation), /&lt;hello&gt;/);
 });
 
+
+ test("skips a message-free root node", () => {
+  const data = payload({ content_type: "text", parts: ["hello"] });
+  data.linear_conversation.unshift({ id: "root" });
+  Object.assign(data.mapping, { root: { children: ["one"] } });
+  assert.equal(parseSharePayload(data).messages.length, 1);
+});

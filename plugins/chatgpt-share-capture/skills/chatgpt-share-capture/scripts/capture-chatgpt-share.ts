@@ -35,7 +35,16 @@ if (values.help) {
   await mkdir(output, { recursive: true });
   const response = await fetch(`https://chatgpt.com/backend-api/share/${shareId}`);
   if (!response.ok) throw new Error(`ChatGPT share API returned HTTP ${response.status}`);
-  const conversation = parseSharePayload(await response.json());
+  const payload = await response.json();
+  const jsonPath = join(output, `${shareId}.json`);
+  await writeFile(jsonPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+  console.log(`saved API response: ${jsonPath}`);
+  let conversation;
+  try {
+    conversation = parseSharePayload(payload);
+  } catch (error) {
+    throw new Error(`Could not render conversation; JSON was saved at ${jsonPath}. Existing Markdown or HTML files were not updated.`, { cause: error });
+  }
   const markdownPath = join(output, `${shareId}.md`);
   const transcript = renderMarkdown(conversation);
   await writeFile(markdownPath, transcript, "utf8");

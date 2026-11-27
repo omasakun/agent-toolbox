@@ -18,6 +18,7 @@ function parseConversation(data: Record<string, Json>, shareId: Json | undefined
     if (typeof id === "string" && !Object.hasOwn(mapping, id)) throw new Error(`share payload is missing message ${id}`);
     const node = object(typeof id === "string" ? mapping[id] : entry);
     if (!Object.keys(node).length) throw new Error("share payload contains an invalid conversation entry");
+    if (!Object.hasOwn(node, "message") && !Object.hasOwn(node, "author") && Array.isArray(node.children) && !Object.hasOwn(node, "parent")) continue;
     const message = object(node.message ?? node);
     const role = object(message.author).role;
     if (role === "system" || role === "tool") continue;
