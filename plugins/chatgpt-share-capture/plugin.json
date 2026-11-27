@@ -1,0 +1,7 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "chatgpt-share-capture",
+  "version": "0.1.0",
+  "description": "Save a shared ChatGPT conversation as Markdown and HTML.",
+  "keywords": ["chatgpt", "conversation", "export"]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "@agent-toolbox/chatgpt-share-capture",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  }
+}

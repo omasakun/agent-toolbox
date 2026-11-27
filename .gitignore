@@ -1,0 +1,12 @@
+/.temp/*
+!/.temp/.gitkeep
+/.worktrees/*
+!/.worktrees/.gitkeep
+
+**/node_modules/
+**/.env
+**/.env.*
+**/*.local
+**/*.log
+**/.DS_Store
+**/Thumbs.db
