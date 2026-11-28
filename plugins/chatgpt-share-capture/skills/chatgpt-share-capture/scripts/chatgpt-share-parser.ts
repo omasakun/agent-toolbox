@@ -50,7 +50,9 @@ function messageContent(value: Json | undefined): string | null {
   if (type === "code") {
     if (typeof content.text !== "string") throw new Error("invalid code message");
     const language = typeof content.language === "string" && content.language !== "unknown" ? content.language : "";
-    const fence = "`".repeat(Math.max(3, ...Array.from(content.text.matchAll(/`+/gu), (match) => match[0].length + 1)));
+    let fenceLength = 3;
+    for (const match of content.text.matchAll(/`+/gu)) fenceLength = Math.max(fenceLength, match[0].length + 1);
+    const fence = "`".repeat(fenceLength);
     return `${fence}${language}\n${content.text}\n${fence}`;
   }
   if (type !== "text" && type !== "multimodal_text") throw new Error(`unsupported message content type: ${String(type)}`);
@@ -70,13 +72,17 @@ function messageContent(value: Json | undefined): string | null {
   }).join("\n\n");
 }
 
+function assetUrl(path: string): string {
+  return path.split("/").map((part) => encodeURIComponent(part).replace(/[!'()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`)).join("/");
+}
+
 export function renderMarkdown(conversation: Conversation): string {
   const lines = [`# ${conversation.title}`, ""];
   for (const message of conversation.messages) {
     lines.push(`### ${message.role === "user" ? "User" : "Assistant"}`, "", message.content, "");
     for (const asset of message.assets ?? []) {
       const label = asset.name.replace(/[\\\[\]]/g, "\\$&").replace(/[\r\n]/g, " ");
-      lines.push(asset.path ? `[${label}](${asset.path.split("/").map(encodeURIComponent).join("/")})` : `[Attachment unavailable: ${label} (${asset.error})]`, "");
+      lines.push(asset.path ? `[${label}](${assetUrl(asset.path)})` : `[Attachment unavailable: ${label} (${asset.error})]`, "");
     }
   }
   return `${lines.join("\n").trimEnd()}\n`;
@@ -91,7 +97,7 @@ export function renderHtml(conversation: Conversation): string {
   // Semantic HTML remains readable offline without scripts or external stylesheets.
   return [
     "<!doctype html>",
-    '<html lang="ja">',
+    "<html>",
     "<head>",
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -101,7 +107,7 @@ export function renderHtml(conversation: Conversation): string {
     `<h1>${title}</h1>`,
     ...conversation.messages.map(
       ({ role, content, assets }) =>
-        `<article class="message ${role}"><h2>${role === "user" ? "User" : "Assistant"}</h2><pre>${escapeHtml(content)}</pre>${(assets ?? []).map((asset) => asset.path ? `<p><a href="${escapeHtml(asset.path.split("/").map(encodeURIComponent).join("/"))}">${escapeHtml(asset.name)}</a></p>` : `<p>Attachment unavailable: ${escapeHtml(asset.name)} (${escapeHtml(asset.error ?? "unknown error")})</p>`).join("")}</article>`,
+        `<article class="message ${role}"><h2>${role === "user" ? "User" : "Assistant"}</h2><pre>${escapeHtml(content)}</pre>${(assets ?? []).map((asset) => asset.path ? `<p><a href="${escapeHtml(assetUrl(asset.path))}">${escapeHtml(asset.name)}</a></p>` : `<p>Attachment unavailable: ${escapeHtml(asset.name)} (${escapeHtml(asset.error ?? "unknown error")})</p>`).join("")}</article>`,
     ),
     "</main></body>",
     "</html>",

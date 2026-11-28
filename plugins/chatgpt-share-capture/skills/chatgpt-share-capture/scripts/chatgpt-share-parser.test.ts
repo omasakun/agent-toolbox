@@ -25,9 +25,22 @@ test("represents known attachments and escapes HTML", () => {
 });
 
 
- test("skips a message-free root node", () => {
+test("skips a message-free root node", () => {
   const data = payload({ content_type: "text", parts: ["hello"] });
   data.linear_conversation.unshift({ id: "root" });
   Object.assign(data.mapping, { root: { children: ["one"] } });
   assert.equal(parseSharePayload(data).messages.length, 1);
+});
+
+
+test("escapes attachment paths in Markdown and HTML", () => {
+  const conversation = parseSharePayload(payload({ content_type: "text", parts: ["hello"] }));
+  conversation.messages[0].assets = [{ id: "file_1", name: "notes (1).txt", messageId: "one", status: "saved", path: "share.assets/notes (1).txt" }];
+  assert.match(renderMarkdown(conversation), /share\.assets\/notes%20%281%29\.txt/);
+  assert.match(renderHtml(conversation), /share\.assets\/notes%20%281%29\.txt/);
+});
+
+test("renders code containing many backtick runs", () => {
+  const conversation = parseSharePayload(payload({ content_type: "code", text: "` ".repeat(150000) }));
+  assert.ok(conversation.messages[0].content.startsWith("```\n"));
 });

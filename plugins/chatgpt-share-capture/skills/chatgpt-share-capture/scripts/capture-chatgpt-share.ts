@@ -34,22 +34,22 @@ if (values.help) {
 
   const output = resolve(outputDirectory);
   await mkdir(output, { recursive: true });
-  const response = await fetch(`https://chatgpt.com/backend-api/share/${shareId}`);
+  const response = await fetch(`https://chatgpt.com/backend-api/share/${shareId}`, { signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`ChatGPT share API returned HTTP ${response.status}`);
   const payload = await response.json();
   const jsonPath = join(output, `${shareId}.json`);
   await writeFile(jsonPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   console.log(`saved API response: ${jsonPath}`);
-  const assets = await saveAssets(payload, shareId, output);
-  const unavailable = assets.filter((asset) => asset.status !== "saved").length;
-  console.log(`attachments: ${assets.length - unavailable} saved, ${unavailable} unavailable; manifest: ${join(output, `${shareId}.assets.json`)}`);
   let conversation;
   try {
     conversation = parseSharePayload(payload);
-    for (const message of conversation.messages) message.assets = assets.filter((asset) => asset.messageId === message.id);
   } catch (error) {
     throw new Error(`Could not render conversation; JSON was saved at ${jsonPath}. Existing Markdown or HTML files were not updated.`, { cause: error });
   }
+  const assets = await saveAssets(payload, shareId, output);
+  const unavailable = assets.filter((asset) => asset.status !== "saved").length;
+  console.log(`attachments: ${assets.length - unavailable} saved, ${unavailable} unavailable; manifest: ${join(output, `${shareId}.assets.json`)}`);
+  for (const message of conversation.messages) message.assets = assets.filter((asset) => asset.messageId === message.id);
   const markdownPath = join(output, `${shareId}.md`);
   const transcript = renderMarkdown(conversation);
   await writeFile(markdownPath, transcript, "utf8");

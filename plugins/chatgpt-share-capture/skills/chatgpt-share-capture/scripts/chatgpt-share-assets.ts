@@ -80,7 +80,11 @@ export async function saveAssets(payload: any, shareId: string, output: string):
         if (Number(response.headers.get("content-length")) > maxBytes) throw new Error("file exceeds 50 MiB limit");
         const chunks: Uint8Array[] = []; let size = 0;
         if (!response.body) throw new Error("empty download response");
-        for await (const chunk of response.body) { size += chunk.length; if (size > maxBytes) { await response.body.cancel().catch(() => {}); throw new Error("file exceeds 50 MiB limit"); } chunks.push(chunk); }
+        for await (const chunk of response.body) {
+          size += chunk.length;
+          if (size > maxBytes) throw new Error("file exceeds 50 MiB limit");
+          chunks.push(chunk);
+        }
         const safeName = name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/g, "").slice(0, 120) || "attachment";
         const filename = `${item.source ? createHash("sha256").update(`${entry.id}:${id}`).digest("hex").slice(0, 16) : id}-${safeName}`;
         await mkdir(join(output, `${shareId}.assets`), { recursive: true });
