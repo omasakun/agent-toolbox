@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { saveAssets } from "./chatgpt-share-assets.ts";
 import { parseSharePayload, renderHtml, renderMarkdown } from "./chatgpt-share-parser.ts";
 
 const { values, positionals } = parseArgs({
@@ -39,9 +40,13 @@ if (values.help) {
   const jsonPath = join(output, `${shareId}.json`);
   await writeFile(jsonPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   console.log(`saved API response: ${jsonPath}`);
+  const assets = await saveAssets(payload, shareId, output);
+  const unavailable = assets.filter((asset) => asset.status !== "saved").length;
+  console.log(`attachments: ${assets.length - unavailable} saved, ${unavailable} unavailable; manifest: ${join(output, `${shareId}.assets.json`)}`);
   let conversation;
   try {
     conversation = parseSharePayload(payload);
+    for (const message of conversation.messages) message.assets = assets.filter((asset) => asset.messageId === message.id);
   } catch (error) {
     throw new Error(`Could not render conversation; JSON was saved at ${jsonPath}. Existing Markdown or HTML files were not updated.`, { cause: error });
   }
@@ -50,6 +55,6 @@ if (values.help) {
   await writeFile(markdownPath, transcript, "utf8");
   await writeFile(join(output, `${shareId}.html`), renderHtml(conversation), "utf8");
   console.log(
-    `saved complete transcript: ${markdownPath} (${conversation.messages.length} messages, ${transcript.length} characters)`,
+    `saved transcript: ${markdownPath} (${conversation.messages.length} messages, ${transcript.length} characters)`,
   );
 }

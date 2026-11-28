@@ -1,8 +1,9 @@
+import type { Asset } from "./chatgpt-share-assets.ts";
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export interface Conversation {
   shareId: string | undefined;
   title: string;
-  messages: { role: "user" | "assistant"; content: string }[];
+  messages: { role: "user" | "assistant"; content: string; id?: string; assets?: Asset[] }[];
 }
 
 function object(value: Json | undefined): { [key: string]: Json } {
@@ -27,7 +28,7 @@ function parseConversation(data: Record<string, Json>, shareId: Json | undefined
     if (metadata.is_visually_hidden_from_conversation === true || metadata.is_user_system_message === true) continue;
     if (typeof message.recipient === "string" && message.recipient !== "all") continue;
     const content = messageContent(message.content);
-    if (content !== null) messages.push({ role, content });
+    if (content !== null) messages.push({ role, content, id: typeof id === "string" ? id : undefined });
   }
   if (!messages.length) throw new Error("share payload contains no user or assistant messages");
   const id = typeof shareId === "string" ? shareId : data.conversation_id;
@@ -71,7 +72,13 @@ function messageContent(value: Json | undefined): string | null {
 
 export function renderMarkdown(conversation: Conversation): string {
   const lines = [`# ${conversation.title}`, ""];
-  for (const message of conversation.messages) lines.push(`### ${message.role === "user" ? "User" : "Assistant"}`, "", message.content, "");
+  for (const message of conversation.messages) {
+    lines.push(`### ${message.role === "user" ? "User" : "Assistant"}`, "", message.content, "");
+    for (const asset of message.assets ?? []) {
+      const label = asset.name.replace(/[\\\[\]]/g, "\\$&").replace(/[\r\n]/g, " ");
+      lines.push(asset.path ? `[${label}](${asset.path.split("/").map(encodeURIComponent).join("/")})` : `[Attachment unavailable: ${label} (${asset.error})]`, "");
+    }
+  }
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
@@ -93,8 +100,8 @@ export function renderHtml(conversation: Conversation): string {
     "<body><main>",
     `<h1>${title}</h1>`,
     ...conversation.messages.map(
-      ({ role, content }) =>
-        `<article class="message ${role}"><h2>${role === "user" ? "User" : "Assistant"}</h2><pre>${escapeHtml(content)}</pre></article>`,
+      ({ role, content, assets }) =>
+        `<article class="message ${role}"><h2>${role === "user" ? "User" : "Assistant"}</h2><pre>${escapeHtml(content)}</pre>${(assets ?? []).map((asset) => asset.path ? `<p><a href="${escapeHtml(asset.path.split("/").map(encodeURIComponent).join("/"))}">${escapeHtml(asset.name)}</a></p>` : `<p>Attachment unavailable: ${escapeHtml(asset.name)} (${escapeHtml(asset.error ?? "unknown error")})</p>`).join("")}</article>`,
     ),
     "</main></body>",
     "</html>",
