@@ -5,16 +5,20 @@ description: Save a public ChatGPT shared conversation as JSON, Markdown, and HT
 
 # Save a shared ChatGPT conversation
 
-Use the provided capture script when the current environment can run Node.js and write files:
+Run the bundled script with Node.js 24.12 or newer and write access to the output directory. It uses Node.js built-in type stripping, `fetch`, and argument parsing; no packages are required.
 
 ```sh
 node <skill-directory>/scripts/capture-chatgpt-share.ts <share-url> <output-directory>
 ```
 
-The script requires Node.js 24.12 or newer and uses built-in type stripping, `fetch`, and argument parsing. If the required Node.js version or local file access is unavailable, explain the limitation and use only capabilities available in the current host. Do not claim an export was saved unless the output files were actually created.
+Use a public HTTPS ChatGPT share URL and the directory requested by the user. If none was specified, choose a suitable directory in the current writable workspace and report its path. If the runtime or file access is unavailable, explain the limitation and use only capabilities available in the host.
 
-The script first writes the unfiltered API response as `<share-id>.json`, then writes `<share-id>.md` and `<share-id>.html`, overwriting files with matching names. The JSON may contain hidden context, reasoning, tool-directed messages, and metadata. The script attempts to download recognized conversation attachments without authentication, saves them in `<share-id>.assets/`, and records success or failure in `<share-id>.assets.json`. Files requiring authentication or using unsupported formats may be unavailable. Assistant-generated sandbox links are resolved using the shared conversation file endpoint when available. Rendered files link to saved attachments and report unavailable ones. Downloads are limited to 50 MiB each. Hidden context, reasoning, and tool-directed messages are excluded from the rendered files. If parsing fails, JSON remains available and any existing Markdown and HTML files are not updated.
+The script overwrites matching output files:
 
-Before saving, verify that the URL is a public ChatGPT share URL and use the output directory requested by the user. If no output directory was specified, choose a suitable directory in the current writable workspace and report its path. Shared content may contain sensitive information, so do not publish or commit the output unless the user asks.
+- `<share-id>.json`: the unfiltered API response, which may contain hidden context, reasoning, tool-directed messages, and metadata.
+- `<share-id>.md` and `<share-id>.html`: rendered conversation text, excluding hidden context, reasoning, and tool-directed messages. Text, including citation markers, is preserved as supplied.
+- `<share-id>.assets/` and `<share-id>.assets.json`: recognized attachments downloaded without authentication and a manifest recording successes and failures. Rendered files link to saved attachments and report unavailable ones. Downloads are limited to 50 MiB each; authenticated or unsupported files may be unavailable. Assistant-generated sandbox links use the shared conversation file endpoint when available.
 
-If retrieval fails or the payload contains an unsupported message format, report the failure without presenting a partial result as complete. Text is preserved as supplied, including citation markers. Completeness cannot be verified beyond the messages present in the API response.
+If parsing fails, the JSON remains available and existing Markdown and HTML files are not updated. Report retrieval or parsing failures and unavailable attachments; do not claim a complete export or saved files without verifying them. Completeness cannot be verified beyond the API response.
+
+Shared content may contain sensitive information. Do not publish or commit the output unless the user asks.
